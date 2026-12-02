@@ -295,6 +295,53 @@ memory scores near zero by construction — it has no way to name them. Alongsid
 it: groundedness, distinct documents cited, retrieval confidence, and whether the
 answer produced its *what the evidence does not cover* section.
 
+### The stakeholder set (Layer 1 + Layer 2)
+
+The prototype set above asks ten questions with no perspective. The stakeholder
+set in `eval/stakeholder_questions.json` is the one the client reviews: three
+questions per group (Layer 1) and one shared scenario put to all eight groups
+(Layer 2).
+
+```bash
+./.venv/bin/python -m rag.evaluate_stakeholders --dry-run        # list cases, no model
+./.venv/bin/python -m rag.evaluate_stakeholders                  # all 48
+./.venv/bin/python -m rag.evaluate_stakeholders --layer 2 --addons skip   # the 8 shared-scenario answers
+./.venv/bin/python -m rag.evaluate_stakeholders --stakeholder vru freight
+./.venv/bin/python -m rag.evaluate_stakeholders --resume         # continue an interrupted run
+./.venv/bin/python -m rag.evaluate_stakeholders --summary-only   # rebuild reports, no model
+```
+
+Writes `eval/stakeholder_results.json`, `eval/stakeholder_transcript.md` and
+`eval/slide_summary.md` (the tables and figures in presentation form). Each case
+is checkpointed as it finishes, so a run killed at case 30 of 48 resumes at 31.
+
+Scored on the same properties as the prototype set, plus three that only mean
+something per stakeholder:
+
+| metric | what it catches |
+|---|---|
+| `perspective_held` | the requested profile survived the pipeline instead of being re-detected as another group |
+| `n_tool_calls` | which metric tools fired for this group |
+| Layer-2 `mean_pairwise_overlap` | Jaccard over content words between the eight answers to the *identical* question. 1.0 would mean the perspective changed nothing |
+| Layer-2 `mean_own_lens_lift` | how much more each answer engages its own group's stated concerns than the average other group's. 0.0 means the framing did no work |
+
+The two Layer-2 metrics are the direct test of the central claim — that the same
+evidence reads differently depending on who is asking — so they are the numbers
+worth quoting.
+
+For a mid-term vs final comparison on the prototype set, freeze the old run
+before changing anything:
+
+```bash
+make eval-midterm-snapshot     # cp eval/results.json eval/results_midterm.json
+make eval                      # re-run the same ten questions
+make eval-summary              # before/after table in eval/slide_summary.md
+```
+
+Without that snapshot the report deliberately prints a single column and says
+no before/after is claimed: the prototype and stakeholder sets are different
+questions, and comparing their means would not be like for like.
+
 ---
 
 ## Configuration
