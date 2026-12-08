@@ -14,18 +14,20 @@ than single-fact lookups, and to be explicit about the limits of its evidence.
 
 | Layer | Count | What it is |
 |---|---|---|
-| Document chunks | 1,389 | Text from MORPC plans, Vision Zero Columbus action plans, ODOT manuals, corridor studies, project fact sheets — after the hygiene pass in `rag/quality.py` (1,563 raw) |
-| Source cards | 38 | One per catalogued document — title, publisher, topics, scope, caveats |
-| GIS data cards | 38 | One per regional dataset — ODOT crash years, AADT, speed limits, Columbus High Injury Network, sidewalks, signals, Safe Routes to School |
+| Document chunks | 2,299 retained / 2,603 raw | Planning documents, historical reports, checked demographic tables, project evidence and dated transit material |
+| Source cards | 56 eligible / 59 catalogued | Unavailable, map-only and mismatched originals stay excluded; replacements have separate provenance |
+| GIS data cards | 29 eligible / 40 catalogued | Audited services, references and explicitly scoped local snapshots; 11 unresolved/mismatched entries remain excluded |
+| Computed summaries | 139 | Regional aggregates, 127 local crash-site summaries, recovered HIN coverage and four local infrastructure summaries |
 
-| GIS aggregate summaries | 0 until `make ingest-gis` | Server-side year × severity × county counts from the ODOT / Columbus crash layers, as citable `data_summary` passages |
+Loaded records include 7,167 dated West Columbus crash records, 509 features from the
+catalogued HIN webmap, and local traffic-volume, speed-zone, road-inventory and crosswalk
+subsets around Hilliard Rome/Renner. **Other GIS coverage remains catalogue-only.**
+Counts are supported within the snapshots' boundaries; exposure-adjusted rates and causal
+before/after claims are not established.
 
-**The GIS records themselves are not loaded — only their catalogue entries** (and, once
-`make ingest-gis` has run, aggregate counts computed from them). The
-system is built to respect that line: it will tell you the Columbus High Injury
-Network layer exists, who maintains it and what fields it reports, and it will
-refuse to quote a crash count from it. That distinction is enforced in the data
-cards, the system prompt, and the tests.
+See the [current Option A/B handoff](docs/OPTION_AB_HANDOFF.md),
+[source recovery review](docs/OPTION_A_SOURCE_REVIEW.md), and
+[Hilliard Rome/Renner demonstration](data/cases/hilliard_rome_renner/README.md).
 
 ---
 
@@ -189,7 +191,7 @@ curl -s localhost:8000/tools | jq            # tools and the metric catalogue
 
 In the chat page the *Perspective* selector beside the composer does the same;
 left on auto-detect, the stakeholder is inferred from the question's wording.
-`CBRAG_TOOLS_ENABLED=0` turns the tools off; `CBRAG_MAX_TOOL_PASSAGES` caps how
+Synthetic metric tools are **off by default**. `CBRAG_TOOLS_ENABLED=1` enables demo placeholders; `CBRAG_MAX_TOOL_PASSAGES` caps how
 many tool passages join the context (default 4). The stakeholder evaluation set
 itself - three questions per group and the shared scenario - is in
 `eval/stakeholder_questions.json`.
@@ -349,15 +351,15 @@ sources, groundedness and warnings.
 
 ## Known limits
 
-- **Coverage is uneven.** Post-crash / EMS response is thin, and the
-  King-Lincoln Bronzeville and Long Street Bridge history that some reference
-  answers expect is not in this corpus until the registry sources targeting
-  them are ingested (`make ingest`). The system says so rather than
-  filling the hole from memory — but that means those answers are gap statements,
-  not narratives.
-- **GIS records are not loaded**, so no question that needs a computed crash rate,
-  count or hotspot can be answered here. Answers point at the service endpoint
-  instead.
+- **Coverage is uneven.** Historical Long Street Bridge evidence, state-level emergency guidance,
+  transit-access planning and a dated COTA reroute snapshot are available. Project-level causal
+  before/after studies, local dispatch times and measured construction impacts remain gaps.
+- **GIS coverage is selective.** Regional aggregates plus a dated West Columbus snapshot support
+  counts and 127 exploratory hotspot summaries. Most other GIS datasets remain metadata only.
+  No matched exposure denominators are available for rates. Eleven unresolved/mismatched GIS
+  entries are excluded from retrieval.
+- **Audited data and handoff:** see [the data repair report](docs/DATA_REPAIR_REPORT.md), including
+  scope, validation, remaining collection tasks and index rebuild instructions.
 - **PDF extraction is imperfect.** Tables and figure-heavy pages come through
   ragged; some numbers live only in images and are invisible to retrieval.
 - **A 3B model is the weak link**, not retrieval. It occasionally writes flat,
