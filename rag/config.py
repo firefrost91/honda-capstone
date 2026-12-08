@@ -104,6 +104,8 @@ class Config:
     temperature: float = 0.2
     #: Rough budget for retrieved context, in characters.
     context_char_budget: int = 16000
+    #: Per-passage body limit; focused cases may need complete phase/cost tables.
+    context_passage_chars: int = 1150
     #: Request the evidence-gap section in its own pass. Roughly doubles
     #: latency and markedly sharpens the gaps; set false for speed.
     gap_second_pass: bool = True
@@ -111,7 +113,7 @@ class Config:
     # ---- stakeholder metric tools --------------------------------------
     #: Run the metric tools (rag.tools) and hand their output to the generator
     #: as citable passages. Today every tool is a synthetic stub.
-    tools_enabled: bool = True
+    tools_enabled: bool = False
     #: Guess the stakeholder from the question when none is given explicitly.
     tools_auto_detect: bool = True
     #: Ceiling on tool passages per question. Each is ~1.5k characters, so four
