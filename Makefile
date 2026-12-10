@@ -1,7 +1,8 @@
 VENV := ./.venv/bin
 
 .PHONY: install install-dev index chat serve eval test test-all quality ingest ingest-gis \
-        collapse regress regress-all baseline clean
+        collapse regress regress-all baseline clean \
+        eval-stakeholders eval-summary eval-midterm-snapshot
 
 install:
 	python3 -m venv .venv && $(VENV)/pip install -q -r requirements.txt
@@ -49,8 +50,17 @@ baseline:         ## accept the current state: corpus, retrieval, embedding heal
 	$(VENV)/python -m rag.regress --update-baseline
 	$(VENV)/python -m rag.embed_health --update-baseline
 
-eval:
+eval:             ## ten prototype questions -> eval/results.json
 	$(VENV)/python -m rag.evaluate
+
+eval-stakeholders: ## Layer 1 + Layer 2 stakeholder set -> eval/stakeholder_results.json
+	$(VENV)/python -m rag.evaluate_stakeholder_layers
+
+eval-summary:     ## rebuild transcript + deck tables from stored results (no model)
+	$(VENV)/python -m rag.evaluate_stakeholder_layers --summary-only
+
+eval-midterm-snapshot: ## freeze the current prototype run as the mid-term column
+	cp eval/results.json eval/results_midterm.json
 
 clean:
 	rm -rf index __pycache__ rag/__pycache__ rag/ingest/__pycache__ app/__pycache__ tests/__pycache__
