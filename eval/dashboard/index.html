@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local RAG vs Claude Fable 5.1</title>
+<style>
+  :root {
+    --surface-0: #f4f4f2; --surface-1: #fcfcfb; --border: #e3e2dd;
+    --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #77766f;
+    --series-1: #2a78d6; --series-2: #eb6834; --track: #ecebe7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface-0: #121211; --surface-1: #1a1a19; --border: #2e2e2c;
+      --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #9b9a91;
+      --series-1: #3987e5; --series-2: #d95926; --track: #262624;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--surface-0); color: var(--text-primary);
+         font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 32px 24px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .lede { color: var(--text-secondary); margin: 0 0 24px; font-size: 16px; max-width: 62ch; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted);
+       margin: 0 0 12px; font-weight: 600; }
+  .grid { display: grid; gap: 16px; }
+  .top { grid-template-columns: 1fr 1fr 1.35fr; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; }
+  .model-name { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; margin-bottom: 2px; }
+  .swatch { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .sub { color: var(--text-muted); font-size: 13px; margin-bottom: 14px; }
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; margin: 0; font-size: 14px; }
+  .facts dt { color: var(--text-secondary); }
+  .facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .hero { font-size: 40px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .hero-label { color: var(--text-secondary); font-size: 14px; margin-top: 4px; }
+
+  /* metric rows: each row is its own small multiple with its own scale */
+  .legend { display: flex; gap: 18px; font-size: 13px; color: var(--text-secondary); margin-bottom: 10px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .row { display: grid; grid-template-columns: 250px 1fr; gap: 14px; align-items: center;
+         padding: 9px 0; border-top: 1px solid var(--border); }
+  .row:first-of-type { border-top: 0; }
+  .row-label { font-size: 14px; }
+  .row-label small { display: block; color: var(--text-muted); font-size: 12px; }
+  .pair { display: grid; gap: 5px; }
+  .bar-line { display: grid; grid-template-columns: 1fr 52px; gap: 10px; align-items: center; }
+  .track { height: 12px; position: relative; }
+  .bar { height: 12px; border-radius: 0 4px 4px 0; min-width: 2px; position: relative; cursor: default; }
+  .bar.zero { background: transparent !important; border-left: 2px solid var(--text-muted); border-radius: 0; }
+  .val { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+  .val.muted { color: var(--text-secondary); font-weight: 500; }
+
+  .decisions { grid-template-columns: repeat(3, 1fr); }
+  .dec h3 { font-size: 15px; margin: 0 0 4px; }
+  .dec p { margin: 0; color: var(--text-secondary); font-size: 13.5px; }
+  .dec .num { color: var(--text-muted); font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+  footer { color: var(--text-muted); font-size: 12px; margin-top: 18px; line-height: 1.5; }
+  footer code { font-size: 11.5px; }
+
+  #tip { position: fixed; pointer-events: none; background: var(--text-primary); color: var(--surface-1);
+         font-size: 12px; padding: 6px 9px; border-radius: 6px; opacity: 0; transition: opacity .08s; white-space: nowrap; }
+  @media (max-width: 900px) { .top, .decisions { grid-template-columns: 1fr; } .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>A 3B model on a laptop, given the right context, beats a frontier model on local evidence</h1>
+  <p class="lede">The same 10 Columbus / Central Ohio safety questions, answered by our local RAG (Qwen2.5-3B + retrieval + verification) and by Claude Fable 5.1 answering from memory.</p>
+
+  <section class="grid top" aria-label="Model size and cost">
+    <div class="card">
+      <div class="model-name"><span class="swatch" style="background:var(--series-1)"></span>Local RAG · Qwen2.5-3B-Instruct</div>
+      <div class="sub">4-bit, MLX on Apple Silicon, fully offline</div>
+      <dl class="facts">
+        <dt>Parameters</dt><dd>3.1 B</dd>
+        <dt>Model weights</dt><dd>1.7 GB</dd>
+        <dt>Retrieval</dt><dd>BGE-small (33 M) + BM25</dd>
+        <dt>Knowledge</dt><dd>2,372 local passages · 12 MB index</dd>
+        <dt>Cost per query</dt><dd>$0 · runs on the laptop</dd>
+        <dt>Data leaves device</dt><dd>Never</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <div class="model-name"><span class="swatch" style="background:var(--series-2)"></span>Claude Fable 5.1</div>
+      <div class="sub">Frontier model via cloud API, no tools, no retrieval</div>
+      <dl class="facts">
+        <dt>Parameters</dt><dd>Not disclosed</dd>
+        <dt>Hosting</dt><dd>Anthropic cloud</dd>
+        <dt>Knowledge</dt><dd>General training data</dd>
+        <dt>Input price</dt><dd>$10 / 1M tokens</dd>
+        <dt>Output price</dt><dd>$50 / 1M tokens</dd>
+        <dt>Data leaves device</dt><dd>Every query</dd>
+      </dl>
+    </div>
+    <div class="card" style="display:grid; gap:18px; align-content:center">
+      <div><div class="hero">9.0 <span style="color:var(--text-muted);font-weight:500">vs</span> 0</div>
+           <div class="hero-label">verified citations per answer</div></div>
+      <div><div class="hero">6.5 <span style="color:var(--text-muted);font-weight:500">vs</span> 0</div>
+           <div class="hero-label">distinct local documents behind each answer</div></div>
+      <div><div class="hero">8.0 <span style="color:var(--text-muted);font-weight:500">vs</span> 5.2</div>
+           <div class="hero-label">local places, agencies and plans named per answer</div></div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:16px" aria-label="Metrics side by side">
+    <h2>Side by side · same 10 questions</h2>
+    <div class="legend">
+      <span><span class="swatch" style="background:var(--series-1)"></span>Local RAG (Qwen2.5-3B)</span>
+      <span><span class="swatch" style="background:var(--series-2)"></span>Claude Fable 5.1 (memory)</span>
+    </div>
+    <div id="rows"></div>
+  </section>
+
+  <h2 style="margin-top:24px">What makes a 3B model competitive: the harness</h2>
+  <section class="grid decisions">
+    <div class="card dec"><div class="num">01 · Query planning</div><h3>Split broad questions</h3>
+      <p>A broad question embeds to the middle of several topics and retrieves none well. We split it into at most 5 sub-queries; capping the count raised expected-source recall from 0.50 to 0.75.</p></div>
+    <div class="card dec"><div class="num">02 · Hybrid retrieval</div><h3>Dense + keyword, fused</h3>
+      <p>Embeddings miss exact identifiers like SR-161; BM25 misses paraphrase. Reciprocal rank fusion combines both without calibrating their scores.</p></div>
+    <div class="card dec"><div class="num">03 · Context selection</div><h3>Balanced evidence</h3>
+      <p>At most 3 passages per document, a diversity penalty for near-duplicate pages, and a floor on real document text so short catalogue cards can't take every slot.</p></div>
+    <div class="card dec"><div class="num">04 · Split generation</div><h3>Answer, then gaps</h3>
+      <p>A small model asked for both drops one. The answer and the “what evidence is missing” section are generated in separate passes, so every answer states its limits.</p></div>
+    <div class="card dec"><div class="num">05 · Verification</div><h3>Citations are checked, not trusted</h3>
+      <p>Every factual sentence is matched against the passages it cites, and unsupported sentences are flagged. Local acronyms are repaired (HIN = High Injury Network).</p></div>
+    <div class="card dec"><div class="num">06 · Figure checks</div><h3>No numbers from nowhere</h3>
+      <p>Figures cited only to an unloaded data catalogue are flagged, and a national statistic presented as a Columbus one is caught by a geographic scope check.</p></div>
+  </section>
+
+  <footer>
+    Questions GEN-01 to GEN-10 from the Honda master evaluation set. Both sides are scored the same way, from the answer text, by <code>eval/compare_frontier.py</code>.
+    Local RAG: final run, 2 Dec 2026. Fable 5.1 answered on 9 Nov 2026 from memory, with no tools or retrieval, so it has no local documents to cite.
+    Fable prices are Anthropic list API rates; Anthropic does not publish parameter counts. Recall figures were tuned on the same 10 questions (in-sample).
+  </footer>
+</main>
+<div id="tip" role="tooltip"></div>
+<script>
+  // Values from eval/frontier_comparison.json (summary.rag / summary.frontier)
+  const ROWS = [
+    { label: "Local places & agencies named", note: "per answer", rag: 8.0, fab: 5.2, fmt: v => v.toFixed(1) },
+    { label: "Corridors, plans & projects named", note: "specific terms only local documents supply", rag: 1.9, fab: 0.0, fmt: v => v.toFixed(1) },
+    { label: "Verified citations", note: "per answer, checked sentence by sentence", rag: 9.0, fab: 0.0, fmt: v => v.toFixed(1) },
+    { label: "Distinct local documents", note: "per answer", rag: 6.5, fab: 0.0, fmt: v => v.toFixed(1) },
+    { label: "Answers that state their limits", note: "share of 10 answers", rag: 1.0, fab: 0.9, fmt: v => Math.round(v * 100) + "%" },
+  ];
+  const tip = document.getElementById("tip");
+  const host = document.getElementById("rows");
+  for (const r of ROWS) {
+    const max = Math.max(r.rag, r.fab) || 1;
+    const row = document.createElement("div");
+    row.className = "row";
+    const line = (v, color, who, strong) => `
+      <div class="bar-line">
+        <div class="track"><div class="bar ${v === 0 ? "zero" : ""}" style="width:${(v / max) * 100}%;background:${color}"
+             data-tip="${who}: ${r.fmt(v)} — ${r.label.toLowerCase()}"></div></div>
+        <div class="val ${strong ? "" : "muted"}">${r.fmt(v)}</div>
+      </div>`;
+    row.innerHTML = `<div class="row-label">${r.label}<small>${r.note}</small></div>
+      <div class="pair">${line(r.rag, "var(--series-1)", "Local RAG", true)}${line(r.fab, "var(--series-2)", "Fable 5.1", false)}</div>`;
+    host.appendChild(row);
+  }
+  document.addEventListener("mousemove", e => {
+    const t = e.target.closest("[data-tip]");
+    if (!t) { tip.style.opacity = 0; return; }
+    tip.textContent = t.dataset.tip;
+    tip.style.left = (e.clientX + 12) + "px"; tip.style.top = (e.clientY + 12) + "px";
+    tip.style.opacity = 1;
+  });
+</script>
+</body>
+</html>

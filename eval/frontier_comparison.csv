@@ -1,0 +1,11 @@
+id,topic,rag_locality,fr_locality,rag_specific,fr_specific,rag_specific_terms,rag_citations,fr_citations,rag_documents,rag_grounded_pct,rag_figures,rag_figures_attested,fr_figures,fr_figures_attested,rag_names_limits,fr_names_limits,rag_words,fr_words
+1,Current issues,10,15,2,0,COTSP; Central Ohio Transportation Safety Plan,11,0,4,100,1,1,2,2,1,1,410,211
+2,Community impacts,8,4,0,0,,9,0,4,100,2,2,3,3,1,1,648,170
+3,Evidence gaps,9,2,2,0,Renner Road; Trabue Road,10,0,9,100,0,0,0,0,1,1,394,184
+4,Cost and schedule,10,10,2,0,COTSP; Central Ohio Transportation Safety Plan,7,0,5,100,2,2,5,5,1,1,362,169
+5,Priorities,7,4,0,0,,7,0,6,100,2,1,0,0,1,1,651,167
+6,Trends,3,3,2,0,COTSP; Central Ohio Transportation Safety Plan,11,0,6,100,11,11,0,0,1,1,433,170
+7,Growth,11,7,2,0,COTSP; Central Ohio Transportation Safety Plan,11,0,5,100,3,3,3,3,1,1,470,184
+8,Post-crash care,4,2,1,0,Central Ohio Transportation Safety Plan,7,0,6,100,4,3,1,1,1,1,736,163
+9,Data sources,10,3,4,0,COTSP; Central Ohio Transportation Safety Plan; Renner Road; Trabue Road,10,0,10,100,1,1,0,0,1,0,449,192
+10,User trade-offs,8,2,4,0,COTSP; Central Ohio Transportation Safety Plan; Renner Road; Trabue Road,7,0,10,100,0,0,0,0,1,1,501,173
